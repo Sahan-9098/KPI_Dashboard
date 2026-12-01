@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advantis 3PL — Daily Operations & KPI Command Center</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- SheetJS (XLSX) with multi-CDN fallback so Excel parsing always works -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/scr' + 'ipt>');
+    }
+  </script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<scr' + 'ipt src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"><\/scr' + 'ipt>');
+    }
+  </script>
+  <!-- Chart.js with multi-CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    if (typeof Chart === 'undefined') {
+      document.write('<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"><\/scr' + 'ipt>');
+    }
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #eef2f7;
+      --bg-gradient: radial-gradient(circle at 12% 10%, #dce7f7 0%, #eef2f7 42%, #e6ecf5 100%);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-solid: #ffffff;
+      --card-border: rgba(255, 255, 255, 0.95);
+      --sidebar-bg: rgba(255, 255, 255, 0.92);
+      --navy-900: #0b192c;
+      --navy-800: #13294b;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-500: #3b82f6;
+      --blue-400: #60a5fa;
+      --blue-100: #dbeafe;
+      --blue-50: #eff6ff;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --red-600: #dc2626;
+      --red-500: #ef4444;
+      --red-100: #fee2e2;
+      --red-50: #fef2f2;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.09);
+      --radius-xl: 20px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      background-color: var(--bg-canvas);
+      color: var(--slate-800);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      width: 268px;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid var(--slate-200);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-md);
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 10px 20px;
+      border-bottom: 1px solid var(--slate-200);
+      margin-bottom: 16px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--navy-900), var(--blue-600));
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy-900);
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--slate-500);
+      font-weight: 500;
+    }
+
+    .nav-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--slate-400);
+      padding: 8px 12px 6px;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--slate-600);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .nav-item:hover {
+      background: var(--slate-100);
+      color: var(--navy-900);
+    }
+
+    .nav-item.active {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--blue-600);
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-item-left span.label-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--slate-200);
+      color: var(--slate-700);
+      flex-shrink: 0;
+    }
+
+    .nav-badge.critical {
+      background: var(--red-100);
+      color: var(--red-600);
+    }
+
+    .nav-badge.empty {
+      background: var(--slate-100);
+      color: var(--slate-400);
+      font-weight: 500;
+    }
+
+    /* Sidebar Dropzone Card */
+    .upload-widget {
+      margin-top: auto;
+      padding-top: 16px;
+    }
+
+    .dropzone-box {
+      background: linear-gradient(145deg, var(--navy-900), var(--navy-800));
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      border: 1.5px dashed rgba(96, 165, 250, 0.5);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .dropzone-box:hover, .dropzone-box.dragover {
+      border-color: #93c5fd;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(11, 25, 44, 0.28);
+    }
+
+    .dropzone-box h4 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .dropzone-box p {
+      font-size: 11px;
+      color: var(--slate-300);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .upload-btn {
+      display: inline-block;
+      background: var(--blue-600);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .upload-btn:hover {
+      background: var(--blue-500);
+    }
+
+    /* Main Content Area */
+    .main {
+      margin-left: 268px;
+      flex: 1;
+      padding: 24px 32px 64px;
+      max-width: calc(100vw - 268px);
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .page-title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy-900);
+      letter-spacing: -0.02em;
+    }
+
+    .page-title-group p {
+      font-size: 13px;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .file-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-solid);
+      border: 1px solid var(--slate-200);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy-900);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--slate-400);
+    }
+
+    .btn-top {
+      border: none;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary-top {
+      background: var(--navy-900);
+      color: #ffffff;
+    }
+
+    .btn-primary-top:hover {
+      background: var(--blue-700);
+      transform: translateY(-1px);
+    }
+
+    .btn-save-top {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+
+    .btn-save-top:hover {
+      background: var(--blue-700);
+      transform: translateY(-1px);
+    }
+
+    .btn-clear-top {
+      background: var(--card-solid);
+      color: var(--red-600);
+      border: 1px solid var(--red-100);
+    }
+
+    .btn-clear-top:hover {
+      background: var(--red-50);
+    }
+
+    .btn-settings-top {
+      background: var(--card-solid);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
+      padding: 9px 12px;
+    }
+
+    .btn-settings-top:hover {
+      background: var(--slate-100);
+      color: var(--navy-900);
+    }
+
+    /* Executive Top KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--card-solid);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--blue-600);
+      opacity: 0.85;
+    }
+
+    .kpi-card.critical::after {
+      background: var(--red-600);
+    }
+
+    .kpi-card.slate::after {
+      background: var(--slate-500);
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .kpi-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--slate-500);
+    }
+
+    .kpi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--blue-50);
+      color: var(--blue-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .kpi-card.critical .kpi-icon {
+      background: var(--red-50);
+      color: var(--red-600);
+    }
+
+    .kpi-card.slate .kpi-icon {
+      background: var(--slate-100);
+      color: var(--slate-700);
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--blue-600);
+      line-height: 1.1;
+    }
+
+    .kpi-card.navy .kpi-value {
+      color: var(--navy-900);
+    }
+
+    .kpi-card.slate .kpi-value {
+      color: var(--slate-700);
+    }
+
+    .kpi-card.critical .kpi-value {
+      color: var(--red-600);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--slate-400);
+      margin-top: 6px;
+      font-weight: 500;
+    }
+
+    /* Section Headers */
+    .section-block {
+      margin-bottom: 30px;
+      scroll-margin-top: 24px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(203, 213, 225, 0.7);
+    }
+
+    .section-heading-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sheet-tag {
+      background: var(--navy-900);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .section-heading h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy-900);
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--slate-500);
+      font-weight: 500;
+    }
+
+    /* Dashboard Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-1-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 1150px) {
+      .grid-2, .grid-3, .grid-2-1, .grid-1-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 840px) {
+      .sidebar {
+        display: none;
+      }
+      .main {
+        margin-left: 0;
+        max-width: 100vw;
+        padding: 16px;
+      }
+    }
+
+    /* Modular White Dashboard Cards */
+    .panel-card {
+      background: var(--card-solid);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-xl);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--navy-900);
+    }
+
+    .panel-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--slate-100);
+      color: var(--slate-600);
+      white-space: nowrap;
+    }
+
+    .panel-pill.critical {
+      background: var(--red-50);
+      color: var(--red-600);
+      border: 1px solid var(--red-100);
+    }
+
+    /* Thick Pill Progress Bars (Fixed No-Wrap) */
+    .pill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pill-row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+      gap: 12px;
+    }
+
+    .pill-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-800);
+      line-height: 1.3;
+    }
+
+    .pill-count-right {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-700);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pill-track {
+      width: 100%;
+      height: 30px;
+      background: var(--slate-200);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .pill-fill {
+      height: 100%;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      min-width: fit-content;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-fill.navy { background: var(--navy-900); }
+    .pill-fill.blue { background: var(--blue-600); }
+    .pill-fill.sky  { background: var(--blue-500); }
+    .pill-fill.slate { background: var(--slate-600); }
+    .pill-fill.critical { background: var(--red-600); }
+
+    /* Chart Canvas Container */
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+
+    .chart-wrap.tall {
+      height: 270px;
+    }
+
+    /* Compact OK Summary Strip inside RM Issues */
+    .rm-ok-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rm-ok-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .rm-ok-badge-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--blue-600);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .rm-ok-left h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-900);
+    }
+
+    .rm-ok-left p {
+      font-size: 12px;
+      color: var(--slate-600);
+      margin-top: 2px;
+    }
+
+    .rm-ok-stat {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue-700);
+      background: #ffffff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--blue-100);
+    }
+
+    /* Clean Executive Data Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 320px;
+      border-radius: 12px;
+      border: 1px solid var(--slate-200);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    table.data-table tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--slate-100);
+      color: var(--slate-700);
+      vertical-align: middle;
+    }
+
+    table.data-table tbody tr:hover {
+      background: var(--blue-50);
+    }
+
+    .badge-status {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-done {
+      background: var(--blue-100);
+      color: var(--blue-700);
+    }
+
+    .badge-pending {
+      background: var(--red-100);
+      color: var(--red-600);
+    }
+
+    .badge-neutral {
+      background: var(--slate-200);
+      color: var(--slate-700);
+    }
+
+    /* Empty / Awaiting Data Cards Grid */
+    .awaiting-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .awaiting-card {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px dashed var(--slate-300);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .awaiting-card h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-bottom: 6px;
+    }
+
+    .awaiting-card p {
+      font-size: 12px;
+      color: var(--slate-500);
+      line-height: 1.45;
+    }
+
+    .awaiting-tag {
+      margin-top: 12px;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--slate-200);
+      color: var(--slate-600);
+    }
+
+    /* Clean Initial Upload Landing Screen */
+    .upload-landing {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 140px);
+      padding: 24px;
+    }
+
+    .upload-hero-card {
+      background: var(--card-solid);
+      border: 2px dashed var(--blue-400);
+      border-radius: 24px;
+      padding: 48px 40px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      transition: all 0.2s ease;
+    }
+
+    .upload-hero-card.dragover {
+      border-color: var(--blue-600);
+      background: var(--blue-50);
+      transform: scale(1.01);
+    }
+
+    .upload-hero-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--navy-900), var(--blue-600));
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    .upload-hero-card h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy-900);
+      margin-bottom: 8px;
+    }
+
+    .upload-hero-card p {
+      font-size: 14px;
+      color: var(--slate-500);
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    .btn-hero-upload {
+      background: var(--blue-600);
+      color: #ffffff;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+      transition: all 0.18s ease;
+    }
+
+    .btn-hero-upload:hover {
+      background: var(--navy-900);
+      transform: translateY(-1px);
+    }
+
+    .expected-sheets-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .expected-sheets-tags span {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--slate-100);
+      color: var(--slate-600);
+    }
+
+    /* Cloud Sync / Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 25, 44, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 20px;
+      max-width: 480px;
+      width: 100%;
+      padding: 26px 28px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-card h3 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-900);
+      margin-bottom: 6px;
+    }
+
+    .modal-card p {
+      font-size: 13px;
+      color: var(--slate-500);
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--slate-300);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--navy-900);
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 3px var(--blue-100);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 300;
+      border-left: 4px solid var(--blue-500);
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none" />
+
+  <!-- Left Glassmorphic Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">3PL</div>
+      <div class="brand-text">
+        <h2>Operations KPI</h2>
+        <span>Daily Warehouse Tracker</span>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Active KPI Sheets</div>
+    <ul class="nav-list" id="sidebarNavActive">
+      <li class="nav-item active" data-target="sec-overview">
+        <div class="nav-item-left"><span>Executive Overview</span></div>
+        <span class="nav-badge empty" id="nav-badge-sheets">0 Sheets</span>
+      </li>
+      <li class="nav-item" data-target="sec-imm3">
+        <div class="nav-item-left"><span class="label-text">IM x M3 Reconciliation</span></div>
+        <span class="nav-badge empty" id="nav-badge-imm3">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-additional">
+        <div class="nav-item-left"><span class="label-text">Additional Tasks</span></div>
+        <span class="nav-badge empty" id="nav-badge-additional">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-putaway">
+        <div class="nav-item-left"><span class="label-text">Pending Put Away</span></div>
+        <span class="nav-badge empty" id="nav-badge-putaway">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-plant">
+        <div class="nav-item-left"><span class="label-text">Plant Issues</span></div>
+        <span class="nav-badge empty" id="nav-badge-plant">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-pendingdo">
+        <div class="nav-item-left"><span class="label-text">Pending DO</span></div>
+        <span class="nav-badge empty" id="nav-badge-pendingdo">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-dovariations">
+        <div class="nav-item-left"><span class="label-text">DO Variations</span></div>
+        <span class="nav-badge empty" id="nav-badge-dovariations">-</span>
+      </li>
+      <li class="nav-item" data-target="sec-rmissues">
+        <div class="nav-item-left"><span class="label-text">RM Issues</span></div>
+        <span class="nav-badge empty" id="nav-badge-rmissues">-</span>
+      </li>
+    </ul>
+
+    <div class="nav-section-label" style="margin-top: 12px;">Standby KPI Modules</div>
+    <ul class="nav-list" id="sidebarNavStandby">
+      <li class="nav-item" data-target="sec-standby">
+        <div class="nav-item-left"><span class="label-text">Cycle Count</span></div>
+        <span class="nav-badge empty" id="nav-badge-cycle">Empty</span>
+      </li>
+      <li class="nav-item" data-target="sec-standby">
+        <div class="nav-item-left"><span class="label-text">Storage Utilization</span></div>
+        <span class="nav-badge empty" id="nav-badge-storage">Empty</span>
+      </li>
+      <li class="nav-item" data-target="sec-standby">
+        <div class="nav-item-left"><span class="label-text">Write-off Update</span></div>
+        <span class="nav-badge empty" id="nav-badge-writeoff">Empty</span>
+      </li>
+      <li class="nav-item" data-target="sec-standby">
+        <div class="nav-item-left"><span class="label-text">Claim Note Update</span></div>
+        <span class="nav-badge empty" id="nav-badge-claim">Empty</span>
+      </li>
+    </ul>
+
+    <div class="upload-widget">
+      <div class="dropzone-box" id="dropzoneBox">
+        <h4>Upload Daily KPI Excel</h4>
+        <p>Drag &amp; drop your updated <strong>KPI.xlsx</strong> file here or click below</p>
+        <button type="button" class="upload-btn" onclick="document.getElementById('excelFileInput').click()">Select Excel File</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Dashboard Workspace -->
+  <main class="main" id="mainDropArea">
+
+    <!-- Top Header -->
+    <header class="topbar" id="sec-overview">
+      <div class="page-title-group">
+        <h1>Operations &amp; KPI Command Center</h1>
+        <p>Live multi-sheet warehouse visibility across issuing, put-away, IM x M3 reconciliation &amp; plant exceptions</p>
+      </div>
+      <div class="topbar-controls">
+        <div class="file-pill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="activeFileName">No Excel File Loaded Yet</span>
+        </div>
+
+        <button type="button" class="btn-top btn-primary-top" onclick="document.getElementById('excelFileInput').click()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload Excel
+        </button>
+
+        <button type="button" class="btn-top btn-save-top" id="btnSaveLive" onclick="saveLiveSnapshot()" style="display:none;">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save Live View
+        </button>
+
+        <button type="button" class="btn-top btn-clear-top" id="btnClearLive" onclick="clearLiveSnapshot()" style="display:none;">
+          Clear Data
+        </button>
+
+        <button type="button" class="btn-top btn-settings-top" title="Cloud Sync Settings (For Manager Live Link)" onclick="openSyncModal()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Initial Upload Landing Screen (Shown before Excel is uploaded) -->
+    <section class="upload-landing" id="uploadLandingScreen">
+      <div class="upload-hero-card" id="heroDropzone">
+        <div class="upload-hero-icon">
+          <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <h2>Upload Your Daily KPI Excel</h2>
+        <p>Select or drag &amp; drop your daily <strong>.xlsx</strong> workbook to generate your operations dashboard, then click <strong>Save Live View</strong> to publish it to your shared link.</p>
+        <button type="button" class="btn-hero-upload" onclick="document.getElementById('excelFileInput').click()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Choose Excel File (.xlsx)
+        </button>
+        <div class="expected-sheets-tags">
+          <span>IM x M3</span>
+          <span>Additional Tasks</span>
+          <span>Pending put away</span>
+          <span>Plant Issues</span>
+          <span>Pending DO</span>
+          <span>DO variations</span>
+          <span>RM Issues</span>
+          <span>+4 Standby Tabs</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="dashboardContent" style="display:none;">
+      <!-- Global Executive KPI Strip -->
+      <section class="kpi-grid" id="globalKpiStrip"></section>
+
+      <!-- SECTION 1: IM x M3 RECONCILIATION -->
+      <section class="section-block" id="sec-imm3">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEET 03</span>
+            <h3>IM x M3 Weekly Status &amp; Reconciliation</h3>
+          </div>
+          <span class="section-meta" id="imm3Meta">Variation lines sorted vs remaining bottlenecks</span>
+        </div>
+
+        <div class="kpi-grid" id="imm3KpiCards" style="margin-bottom: 18px;"></div>
+
+        <div class="grid-2-1">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Issue Distribution (Remaining Lines)</span>
+              <span class="panel-pill critical" id="imm3TopAlert">Highest Bottleneck Highlighted</span>
+            </div>
+            <div class="pill-list" id="imm3PillBars"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Resolution Progress &amp; Ownership</span>
+              <span class="panel-pill">By Clearing Team</span>
+            </div>
+            <div class="chart-wrap" style="height: 210px; margin-bottom: 16px;">
+              <canvas id="imm3DonutChart"></canvas>
+            </div>
+            <div class="pill-list" id="imm3OwnerBars"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SECTION 2: ADDITIONAL TASKS (Cleaned up: Tasks by Plant + Category & Group Split) -->
+      <section class="section-block" id="sec-additional">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEET 01</span>
+            <h3>Additional Tasks &amp; Arrangement Workload</h3>
+          </div>
+          <span class="section-meta" id="addTasksMeta">Daily requests, cargo CBM, and plant allocation</span>
+        </div>
+
+        <div class="kpi-grid" id="addTasksKpiCards" style="margin-bottom: 18px;"></div>
+
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Tasks by Plant</span>
+              <span class="panel-pill">Request Volume</span>
+            </div>
+            <div class="pill-list" id="addPlantBars"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Task Category &amp; Group Split</span>
+              <span class="panel-pill">Request Breakdown</span>
+            </div>
+            <div class="pill-list" id="addCategoryBars"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Daily Additional Requests &amp; Cargo CBM Trend</span>
+            <span class="panel-pill">Daily Activity Timeline</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="addDailyTrendChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: PENDING PUT AWAY ARRANGEMENTS (Reused Dual-Series Smooth Area/Line Chart Here!) -->
+      <section class="section-block" id="sec-putaway">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEET 07</span>
+            <h3>Pending Put Away Arrangements</h3>
+          </div>
+          <span class="section-meta" id="putawayMeta">Staging &amp; bin put-away line status</span>
+        </div>
+
+        <div class="kpi-grid" id="putawayKpiCards" style="margin-bottom: 18px;"></div>
+
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Plant Line Distribution</span>
+              <span class="panel-pill">Total Lines</span>
+            </div>
+            <div class="pill-list" id="putawayPlantBars"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Pending Lines by Owner</span>
+              <span class="panel-pill critical">Action Required</span>
+            </div>
+            <div class="pill-list" id="putawayPendingOwnerBars"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Pending Put Away Line Items</span>
+            <span class="panel-pill critical" id="putawayTableBadge">Pending Only</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="putawayTable">
+              <thead>
+                <tr>
+                  <th>Owner</th>
+                  <th>Date</th>
+                  <th>Plant</th>
+                  <th>Item Number</th>
+                  <th>Description</th>
+                  <th>Loc</th>
+                  <th>OHB Qty</th>
+                  <th>U/M</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: PLANT ISSUES -->
+      <section class="section-block" id="sec-plant">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEET 05</span>
+            <h3>Plant Issues &amp; Dispatch Exceptions</h3>
+          </div>
+          <span class="section-meta" id="plantMeta">Root cause tracking &amp; corrective actions</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Issues by Root Cause Type</span>
+              <span class="panel-pill">All Logged Cases</span>
+            </div>
+            <div class="pill-list" id="plantTypeBars"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Status &amp; Responsible Party</span>
+              <span class="panel-pill critical" id="plantPendingBadge">Pending Cases</span>
+            </div>
+            <div class="grid-2" style="align-items: center; height: 100%;">
+              <div class="chart-wrap" style="height: 190px;">
+                <canvas id="plantStatusDonut"></canvas>
+              </div>
+              <div class="pill-list" id="plantRespBars"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Plant Issue Log</span>
+            <span class="panel-pill">Latest Exceptions</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="plantIssuesTable">
+              <thead>
+                <tr>
+                  <th>Ref#</th>
+                  <th>Date</th>
+                  <th>Plant</th>
+                  <th>Issue Type</th>
+                  <th>Responsible</th>
+                  <th>Mail Subject</th>
+                  <th>Corrective Action</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PENDING DO & DO VARIATIONS -->
+      <section class="section-block" id="sec-pendingdo">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEETS 02 &amp; 06</span>
+            <h3>Pending DO &amp; DO Variations</h3>
+          </div>
+          <span class="section-meta">Open Delivery Orders by warehouse &amp; concern ownership</span>
+        </div>
+
+        <div class="grid-2" id="sec-dovariations">
+          <!-- Pending DO Card -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Pending DO by Warehouse &amp; Member</span>
+              <span class="panel-pill" id="pendingDoSummaryPill">0 DOs / 0 Lines</span>
+            </div>
+            <div class="pill-list" id="pendingDoBars" style="margin-bottom: 16px;"></div>
+            <div class="table-scroll" style="max-height: 200px;">
+              <table class="data-table" id="pendingDoTable">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Item</th>
+                    <th>Warehouse</th>
+                    <th>DOs</th>
+                    <th>Lines</th>
+                    <th>Member</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- DO Variations Card -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">DO Variations — Concern Ownership</span>
+              <span class="panel-pill critical" id="doVarSummaryPill">0 Concerns</span>
+            </div>
+            <div class="pill-list" id="doVarBars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: RM ISSUES (Compact OK Summary Card + Pending Lines Only Table) -->
+      <section class="section-block" id="sec-rmissues">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEET 09</span>
+            <h3>RM Issues Log</h3>
+          </div>
+          <span class="section-meta" id="rmMeta">Pending raw material lot &amp; bin checks</span>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">Pending RM Exceptions</span>
+            <span class="panel-pill critical" id="rmStatusPill">0 Pending</span>
+          </div>
+
+          <!-- Small Summary Card for OK Lines -->
+          <div class="rm-ok-banner" id="rmOkSummaryCard">
+            <div class="rm-ok-left">
+              <div class="rm-ok-badge-circle">OK</div>
+              <div>
+                <h4 id="rmOkTitle">0 RM Lines Verified OK</h4>
+                <p>Cleared lots are summarized here to keep focus on active pending items below.</p>
+              </div>
+            </div>
+            <span class="rm-ok-stat" id="rmOkPctBadge">100% Cleared</span>
+          </div>
+
+          <div class="table-scroll" id="rmPendingTableWrap">
+            <table class="data-table" id="rmIssuesTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Owner</th>
+                  <th>Item Number</th>
+                  <th>Lot #</th>
+                  <th>Material / Description</th>
+                  <th>Loc</th>
+                  <th>OHB</th>
+                  <th>U/M</th>
+                  <th>Supplier</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: STANDBY / NO DATA YET SHEETS -->
+      <section class="section-block" id="sec-standby">
+        <div class="section-heading">
+          <div class="section-heading-left">
+            <span class="sheet-tag">SHEETS 04, 08, 10, 11</span>
+            <h3>Additional KPI Modules (Auto-Activate on Data Upload)</h3>
+          </div>
+          <span class="section-meta">Automatically populates when rows are added to these tabs in Excel</span>
+        </div>
+
+        <div class="awaiting-grid" id="standbyModulesGrid"></div>
+      </section>
+    </div><!-- /#dashboardContent -->
+  </main>
+
+  <!-- Cloud Sync Settings Modal (Optional Firebase URL for Manager Live Link) -->
+  <div class="modal-backdrop" id="syncModalBackdrop">
+    <div class="modal-card">
+      <h3>Live Link Cloud Sync Settings</h3>
+      <p>Connect a free <strong>Firebase Realtime Database URL</strong> so when you click <em>Save Live View</em>, your manager sees the updated dashboard automatically on their laptop.</p>
+      <div class="form-group">
+        <label for="firebaseUrlInput">Firebase Realtime Database URL (optional)</label>
+        <input type="url" id="firebaseUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      </div>
+      <div class="form-group">
+        <label for="adminPinInput">Admin PIN (required to Save or Clear live data)</label>
+        <input type="password" id="adminPinInput" placeholder="e.g. 1234" maxlength="12" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-top btn-settings-top" onclick="closeSyncModal()">Cancel</button>
+        <button type="button" class="btn-top btn-save-top" onclick="saveSyncSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg">Dashboard updated from Excel!</div>
+
+  <script>
+    // =========================================================================
+    // CLOUD SYNC CONFIGURATION (Paste your Firebase Realtime DB URL here once
+    // before pushing to GitHub/Netlify so all devices share the live snapshot)
+    // =========================================================================
+    const DEFAULT_FIREBASE_DB_URL = ""; // e.g. "https://advantis-kpi-default-rtdb.firebaseio.com"
+    const DEFAULT_ADMIN_PIN = "1234";
+
+    let currentSheetsData = null;
+    let currentFileLabel = "";
+    const charts = {};
+
+    function getFirebaseUrl() {
+      return (localStorage.getItem('adv_firebase_url') || DEFAULT_FIREBASE_DB_URL || '').replace(/\/+$/, '');
+    }
+
+    function getAdminPin() {
+      return localStorage.getItem('adv_admin_pin') || DEFAULT_ADMIN_PIN;
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3400);
+    }
+
+    // Modal handlers
+    function openSyncModal() {
+      document.getElementById('firebaseUrlInput').value = getFirebaseUrl();
+      document.getElementById('adminPinInput').value = getAdminPin();
+      document.getElementById('syncModalBackdrop').classList.add('open');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('syncModalBackdrop').classList.remove('open');
+    }
+
+    function saveSyncSettings() {
+      const url = document.getElementById('firebaseUrlInput').value.trim().replace(/\/+$/, '');
+      const pin = document.getElementById('adminPinInput').value.trim() || DEFAULT_ADMIN_PIN;
+      localStorage.setItem('adv_firebase_url', url);
+      localStorage.setItem('adv_admin_pin', pin);
+      closeSyncModal();
+      showToast(url ? 'Cloud Sync URL & Admin PIN saved!' : 'Local browser storage mode active.');
+    }
+
+    // Save Live Snapshot (Cloud Firebase if configured + LocalStorage fallback)
+    async function saveLiveSnapshot() {
+      if (!currentSheetsData) {
+        showToast('Please upload an Excel file first before saving.');
+        return;
+      }
+      const enteredPin = prompt('Enter Admin PIN to publish this dashboard view:');
+      if (enteredPin === null) return;
+      if (enteredPin !== getAdminPin()) {
+        showToast('Incorrect Admin PIN. Save cancelled.');
+        return;
+      }
+
+      const payload = {
+        fileName: currentFileLabel,
+        savedAt: new Date().toLocaleString(),
+        sheets: currentSheetsData
+      };
+
+      // Always cache locally
+      try {
+        localStorage.setItem('adv_saved_kpi_snapshot', JSON.stringify(payload));
+      } catch (e) {
+        console.warn('LocalStorage quota warning:', e);
+      }
+
+      const fbUrl = getFirebaseUrl();
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/live_kpi_snapshot.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          document.getElementById('activeFileName').textContent = `Live: ${currentFileLabel} (Saved ${payload.savedAt})`;
+          showToast('Published to Live Cloud Link! Your manager can now view it.');
+        } catch (err) {
+          console.error(err);
+          showToast('Saved locally, but Cloud Sync failed. Check Firebase URL in Settings.');
+        }
+      } else {
+        document.getElementById('activeFileName').textContent = `Saved Locally: ${currentFileLabel}`;
+        showToast('Saved in this browser! Add a Firebase URL in Settings (⚙) for multi-laptop live sync.');
+      }
+    }
+
+    // Clear Live Snapshot for Next Day
+    async function clearLiveSnapshot() {
+      const enteredPin = prompt('Enter Admin PIN to clear the current dashboard data:');
+      if (enteredPin === null) return;
+      if (enteredPin !== getAdminPin()) {
+        showToast('Incorrect Admin PIN. Clear cancelled.');
+        return;
+      }
+
+      localStorage.removeItem('adv_saved_kpi_snapshot');
+      currentSheetsData = null;
+      currentFileLabel = "";
+
+      const fbUrl = getFirebaseUrl();
+      if (fbUrl) {
+        try {
+          await fetch(`${fbUrl}/live_kpi_snapshot.json`, { method: 'DELETE' });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById('dashboardContent').style.display = 'none';
+      document.getElementById('uploadLandingScreen').style.display = 'flex';
+      document.getElementById('btnSaveLive').style.display = 'none';
+      document.getElementById('btnClearLive').style.display = 'none';
+      document.getElementById('activeFileName').textContent = 'No Excel File Loaded Yet';
+      const dot = document.getElementById('statusDot');
+      if (dot) {
+        dot.style.background = 'var(--slate-400)';
+        dot.style.boxShadow = 'none';
+      }
+      showToast('Dashboard cleared! Ready to upload today’s new Excel file.');
+    }
+
+    // Load Saved Snapshot Automatically on Page Open
+    async function loadSavedSnapshotOnBoot() {
+      const fbUrl = getFirebaseUrl();
+      let payload = null;
+
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/live_kpi_snapshot.json`);
+          if (res.ok) {
+            payload = await res.json();
+          }
+        } catch (err) {
+          console.warn('Could not fetch cloud snapshot:', err);
+        }
+      }
+
+      if (!payload) {
+        const localRaw = localStorage.getItem('adv_saved_kpi_snapshot');
+        if (localRaw) {
+          try {
+            payload = JSON.parse(localRaw);
+          } catch (e) {}
+        }
+      }
+
+      if (payload && payload.sheets) {
+        currentSheetsData = payload.sheets;
+        currentFileLabel = payload.fileName || 'KPI.xlsx';
+        activateDashboardView(
+          payload.sheets,
+          `Live: ${currentFileLabel}${payload.savedAt ? ' • Saved ' + payload.savedAt : ''}`
+        );
+      }
+    }
+
+    function activateDashboardView(sheets, statusLabel) {
+      document.getElementById('activeFileName').textContent = statusLabel;
+      const dot = document.getElementById('statusDot');
+      if (dot) {
+        dot.style.background = 'var(--blue-600)';
+        dot.style.boxShadow = '0 0 0 3px var(--blue-100)';
+      }
+      document.getElementById('uploadLandingScreen').style.display = 'none';
+      document.getElementById('dashboardContent').style.display = 'block';
+      document.getElementById('btnSaveLive').style.display = 'inline-flex';
+      document.getElementById('btnClearLive').style.display = 'inline-flex';
+      renderDashboard(sheets);
+    }
+
+    // Sidebar smooth scroll navigation
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        item.classList.add('active');
+        const targetId = item.getAttribute('data-target');
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Drag & Drop + File Input Handlers
+    const fileInput = document.getElementById('excelFileInput');
+    const dropzone = document.getElementById('dropzoneBox');
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleExcelFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleExcelFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleExcelFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function excelDateToJS(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'string') {
+        if (val.includes('T')) return val.split('T')[0];
+        return val.trim();
+      }
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const utcDays = Math.floor(val - 25569);
+        const date = new Date(utcDays * 86400 * 1000);
+        return date.toISOString().split('T')[0];
+      }
+      return String(val);
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${String(d.getUTCDate()).padStart(2,'0')}-${months[d.getUTCMonth()]}`;
+    }
+
+    function cleanStr(v, fallback = '') {
+      if (v === null || v === undefined) return fallback;
+      return String(v).replace(/\u00a0/g, ' ').trim();
+    }
+
+    function getSheetByNameCI(sheets, targetName) {
+      if (!sheets) return [];
+      if (sheets[targetName]) return sheets[targetName];
+      const normTarget = targetName.toLowerCase().replace(/\s+/g, '');
+      for (const key of Object.keys(sheets)) {
+        if (key.toLowerCase().replace(/\s+/g, '') === normTarget) {
+          return sheets[key];
+        }
+      }
+      return [];
+    }
+
+    function handleExcelFile(file) {
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        alert('Excel reader library (SheetJS) could not load. Please check your internet connection and refresh the page.');
+        return;
+      }
+      showToast(`Reading "${file.name}"...`);
+      const reader = new FileReader();
+      reader.onerror = function() {
+        showToast('Could not read file from disk. Please try selecting it again.');
+      };
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const parsedSheets = {};
+          workbook.SheetNames.forEach(sheetName => {
+            const ws = workbook.Sheets[sheetName];
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+            parsedSheets[sheetName.trim()] = aoa.filter(row => Array.isArray(row) && row.some(cell => cell !== null && cell !== ''));
+          });
+
+          currentSheetsData = parsedSheets;
+          currentFileLabel = file.name;
+          activateDashboardView(parsedSheets, `Preview: ${file.name} (${workbook.SheetNames.length} Sheets) - Click Save Live View`);
+          showToast(`Loaded "${file.name}" (${workbook.SheetNames.length} sheets). Click "Save Live View" to publish.`);
+        } catch (err) {
+          console.error('Excel Parse Error:', err);
+          alert('Error reading Excel file: ' + (err && err.message ? err.message : err));
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Helper: Render Thick Pill Bars
+    function renderPillBars(containerId, items, options = {}) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (!items || items.length === 0) {
+        container.innerHTML = '<p style="font-size:13px; color:var(--slate-400);">No records available.</p>';
+        return;
+      }
+
+      const maxVal = options.maxVal || Math.max(...items.map(i => i.value), 1);
+
+      container.innerHTML = items.map((item, idx) => {
+        const pct = Math.max(8, Math.min(100, Math.round((item.value / maxVal) * 100)));
+        let colorClass = item.colorClass;
+        if (!colorClass) {
+          if (item.isCritical || (options.highlightTopRed && idx === 0 && item.value > 0)) {
+            colorClass = 'critical';
+          } else if (idx === 0) {
+            colorClass = 'navy';
+          } else if (idx === 1) {
+            colorClass = 'blue';
+          } else if (idx === 2) {
+            colorClass = 'sky';
+          } else {
+            colorClass = 'slate';
+          }
+        }
+
+        const rightLabel = item.rightLabel !== undefined ? item.rightLabel : item.value;
+        const innerLabel = item.innerLabel !== undefined ? item.innerLabel : `${item.value}`;
+
+        return `
+          <div class="pill-item">
+            <div class="pill-row-header">
+              <span class="pill-label">${item.label}</span>
+              <span class="pill-count-right">${rightLabel}</span>
+            </div>
+            <div class="pill-track">
+              <div class="pill-fill ${colorClass}" style="width: ${pct}%;">${innerLabel}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Helper: Render KPI Card HTML
+    function kpiCardHTML({ title, value, sub, tone = 'blue', icon = '#' }) {
+      return `
+        <div class="kpi-card ${tone}">
+          <div class="kpi-header">
+            <span class="kpi-title">${title}</span>
+            <span class="kpi-icon">${icon}</span>
+          </div>
+          <div class="kpi-value">${value}</div>
+          ${sub ? `<div class="kpi-sub">${sub}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // Master Render Function
+    function renderDashboard(sheets) {
+      // 1. Parse IM x M3
+      const imm3Raw = getSheetByNameCI(sheets, 'IM x M3') || [];
+      let imm3Total = 0, imm3Sorted = 0, imm3Remaining = 0;
+      const imm3Issues = [];
+      if (imm3Raw.length > 0) {
+        const topRow = imm3Raw[0].map(c => cleanStr(c));
+        topRow.forEach(cell => {
+          const mTot = cell.match(/total[^0-9]*(\d+)/i);
+          if (mTot) imm3Total = parseInt(mTot[1], 10);
+          const mSort = cell.match(/sorted[^0-9]*(\d+)/i);
+          if (mSort) imm3Sorted = parseInt(mSort[1], 10);
+        });
+
+        for (let r = 2; r < imm3Raw.length; r++) {
+          const row = imm3Raw[r];
+          const issueName = cleanStr(row[0]);
+          const cnt = Number(row[1]) || 0;
+          const status = cleanStr(row[2]);
+          const owner = cleanStr(row[3]);
+          if (issueName.toLowerCase().includes('remaining')) {
+            imm3Remaining = cnt;
+          } else if (issueName) {
+            imm3Issues.push({ issue: issueName, count: cnt, status, owner: owner || 'Unassigned' });
+          }
+        }
+        if (!imm3Remaining) {
+          imm3Remaining = imm3Issues.reduce((acc, x) => acc + x.count, 0);
+        }
+        if (!imm3Total && (imm3Sorted || imm3Remaining)) {
+          imm3Total = imm3Sorted + imm3Remaining;
+        }
+      }
+      imm3Issues.sort((a, b) => b.count - a.count);
+      const imm3CompletionPct = imm3Total > 0 ? Math.round((imm3Sorted / imm3Total) * 100) : 0;
+
+      // 2. Parse Additional Tasks
+      const addRaw = getSheetByNameCI(sheets, 'Additional Tasks') || [];
+      const addRows = [];
+      for (let r = 1; r < addRaw.length; r++) {
+        const row = addRaw[r];
+        if (!row || !row[0]) continue;
+        const dateStr = excelDateToJS(row[0]);
+        const person = cleanStr(row[2], 'Unknown');
+        let buyer = cleanStr(row[3], 'Unknown').toUpperCase();
+        if (buyer === 'TOMMY JHON') buyer = 'TOMMY JOHN';
+        const group = cleanStr(row[4], 'Other');
+        const category = cleanStr(row[5], 'Other');
+        const plant = cleanStr(row[6], 'Other');
+        const reqDept = cleanStr(row[8], 'Other');
+        const linesVal = Number(row[9]);
+        const qtyVal = Number(row[10]);
+        const cbmVal = Number(row[11]) || 0;
+        const comment = cleanStr(row[12], 'Pending');
+        addRows.push({
+          date: dateStr, person, buyer, group, category, plant, reqDept,
+          lines: isNaN(linesVal) ? 0 : linesVal,
+          qty: isNaN(qtyVal) ? 0 : qtyVal,
+          cbm: cbmVal, comment
+        });
+      }
+
+      // 3. Parse Pending put away arrangements
+      const putRaw = getSheetByNameCI(sheets, 'Pending put away arrangements') || [];
+      const putRows = [];
+      for (let r = 1; r < putRaw.length; r++) {
+        const row = putRaw[r];
+        if (!row || (!row[0] && !row[1])) continue;
+        putRows.push({
+          owner: cleanStr(row[0], 'Unassigned'),
+          itemCode: cleanStr(row[1]),
+          lot: cleanStr(row[2]),
+          itemName: cleanStr(row[3]),
+          desc: cleanStr(row[4]),
+          loc: cleanStr(row[5]),
+          ohb: Number(row[6]) || 0,
+          um: cleanStr(row[7]),
+          supplier: cleanStr(row[8]),
+          date: excelDateToJS(row[11]),
+          plant: cleanStr(row[12], 'Unknown'),
+          aod: cleanStr(row[13]),
+          status: cleanStr(row[14], 'Pending'),
+          doNum: cleanStr(row[15])
+        });
+      }
+      const pendingPutRows = putRows.filter(x => x.status.toLowerCase() !== 'done');
+
+      // 4. Parse Plant Issues
+      const plantRaw = getSheetByNameCI(sheets, 'Plant Issues') || [];
+      const plantRows = [];
+      for (let r = 1; r < plantRaw.length; r++) {
+        const row = plantRaw[r];
+        if (!row || (!row[0] && !row[2])) continue;
+        const rawStatus = cleanStr(row[10], 'Pending');
+        plantRows.push({
+          ref: cleanStr(row[0]),
+          date: excelDateToJS(row[1]),
+          plant: cleanStr(row[2], 'Unknown'),
+          reporter: cleanStr(row[3]),
+          subject: cleanStr(row[4]),
+          issueType: cleanStr(row[5], 'Uncategorized') || 'Uncategorized',
+          responsible: cleanStr(row[6], 'Unassigned') === 'None' ? 'Unassigned' : cleanStr(row[6], 'Unassigned'),
+          replyDate: excelDateToJS(row[7]),
+          repliedBy: cleanStr(row[8]),
+          action: cleanStr(row[9]),
+          status: rawStatus.toLowerCase().includes('comp') ? 'Completed' : 'Pending'
+        });
+      }
+      const pendingPlantIssues = plantRows.filter(x => x.status === 'Pending');
+
+      // 5. Parse Pending DO
+      const pdoRaw = getSheetByNameCI(sheets, 'Pending DO') || [];
+      const pdoRows = [];
+      let pdoTotalDos = 0, pdoTotalLines = 0;
+      for (let r = 1; r < pdoRaw.length; r++) {
+        const row = pdoRaw[r];
+        const status = cleanStr(row[0]);
+        if (!status) continue;
+        if (status.toLowerCase().includes('total')) {
+          pdoTotalDos = Number(row[3]) || pdoTotalDos;
+          pdoTotalLines = Number(row[4]) || pdoTotalLines;
+        } else {
+          const dos = Number(row[3]) || 0;
+          const lines = Number(row[4]) || 0;
+          pdoRows.push({
+            status,
+            item: cleanStr(row[1]),
+            warehouse: cleanStr(row[2]),
+            dos,
+            lines,
+            member: cleanStr(row[5], 'Unassigned')
+          });
+        }
+      }
+      if (!pdoTotalDos) pdoTotalDos = pdoRows.reduce((s, r) => s + r.dos, 0);
+      if (!pdoTotalLines) pdoTotalLines = pdoRows.reduce((s, r) => s + r.lines, 0);
+
+      // 6. Parse DO variations
+      const dovRaw = getSheetByNameCI(sheets, 'DO variations') || [];
+      const dovRows = [];
+      let dovTotal = 0;
+      for (let r = 1; r < dovRaw.length; r++) {
+        const row = dovRaw[r];
+        const label = cleanStr(row[1]);
+        const cnt = Number(row[2]) || 0;
+        if (!label) continue;
+        if (label.toLowerCase().includes('total')) {
+          dovTotal = cnt;
+        } else {
+          dovRows.push({ owner: label, count: cnt });
+        }
+      }
+      if (!dovTotal) dovTotal = dovRows.reduce((s, r) => s + r.count, 0);
+      dovRows.sort((a, b) => b.count - a.count);
+
+      // 7. Parse RM Issues
+      const rmRaw = getSheetByNameCI(sheets, 'RM Issues') || [];
+      const rmRows = [];
+      for (let r = 1; r < rmRaw.length; r++) {
+        const row = rmRaw[r];
+        if (!row || !row[0]) continue;
+        rmRows.push({
+          date: excelDateToJS(row[0]),
+          owner: cleanStr(row[1]),
+          itemCode: cleanStr(row[2]),
+          lot: cleanStr(row[3]),
+          itemName: cleanStr(row[4]),
+          desc: cleanStr(row[5], '-'),
+          loc: cleanStr(row[6]),
+          ohb: Number(row[7]) || 0,
+          um: cleanStr(row[8]),
+          supplier: cleanStr(row[9], '-'),
+          status: cleanStr(row[12], 'Pending')
+        });
+      }
+      const rmOkRows = rmRows.filter(x => x.status.toLowerCase() === 'ok');
+      const rmPendingRows = rmRows.filter(x => x.status.toLowerCase() !== 'ok');
+
+      // Update Sidebar Badges
+      const setBadge = (id, text, isCrit = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = isCrit ? 'nav-badge critical' : 'nav-badge';
+      };
+      setBadge('nav-badge-sheets', `${Object.keys(sheets).length} Sheets`, false);
+      setBadge('nav-badge-imm3', `${imm3Remaining} Open`, imm3Remaining > 0);
+      setBadge('nav-badge-additional', `${addRows.length}`, false);
+      setBadge('nav-badge-putaway', `${pendingPutRows.length} Pend`, pendingPutRows.length > 0);
+      setBadge('nav-badge-plant', `${pendingPlantIssues.length} Pend`, pendingPlantIssues.length > 0);
+      setBadge('nav-badge-pendingdo', `${pdoTotalDos} DOs`, false);
+      setBadge('nav-badge-dovariations', `${dovTotal}`, dovTotal > 0);
+      setBadge('nav-badge-rmissues', `${rmPendingRows.length} Pend`, rmPendingRows.length > 0);
+
+      // Render Global Executive KPI Strip
+      const totalCbm = addRows.reduce((s, x) => s + x.cbm, 0);
+      document.getElementById('globalKpiStrip').innerHTML = [
+        kpiCardHTML({
+          title: 'IM x M3 Remaining Issues',
+          value: imm3Remaining,
+          sub: `${imm3CompletionPct}% sorted (${imm3Sorted}/${imm3Total} lines)`,
+          tone: imm3Remaining > 0 ? 'critical' : 'blue',
+          icon: '!'
+        }),
+        kpiCardHTML({
+          title: 'Additional Task Requests',
+          value: addRows.length,
+          sub: `${totalCbm.toFixed(1)} Total Cargo CBM logged`,
+          tone: 'navy',
+          icon: 'AT'
+        }),
+        kpiCardHTML({
+          title: 'Pending Put Away Lines',
+          value: pendingPutRows.length,
+          sub: `Out of ${putRows.length} total staging lines`,
+          tone: pendingPutRows.length > 0 ? 'critical' : 'blue',
+          icon: 'PA'
+        }),
+        kpiCardHTML({
+          title: 'Pending Plant Issues',
+          value: pendingPlantIssues.length,
+          sub: `${plantRows.length} total cases (${plantRows.length - pendingPlantIssues.length} closed)`,
+          tone: pendingPlantIssues.length > 0 ? 'critical' : 'slate',
+          icon: 'PI'
+        }),
+        kpiCardHTML({
+          title: 'Open Pending DOs',
+          value: pdoTotalDos,
+          sub: `${pdoTotalLines} DO lines & ${dovTotal} DO variations`,
+          tone: 'blue',
+          icon: 'DO'
+        }),
+        kpiCardHTML({
+          title: 'RM Issues Pending',
+          value: rmPendingRows.length,
+          sub: `${rmOkRows.length} lines verified OK`,
+          tone: rmPendingRows.length > 0 ? 'critical' : 'slate',
+          icon: 'RM'
+        })
+      ].join('');
+
+      // =========================================================
+      // RENDER SECTION 1: IM x M3
+      // =========================================================
+      document.getElementById('imm3KpiCards').innerHTML = [
+        kpiCardHTML({ title: 'Total Variation Lines', value: imm3Total, sub: 'Weekly baseline lines', tone: 'blue', icon: 'Σ' }),
+        kpiCardHTML({ title: 'Issues Sorted', value: imm3Sorted, sub: 'Cleared this week', tone: 'navy', icon: '✓' }),
+        kpiCardHTML({ title: 'Remaining Issues', value: imm3Remaining, sub: 'Open bottlenecks requiring action', tone: 'critical', icon: '!' }),
+        kpiCardHTML({ title: 'Completion Rate', value: `${imm3CompletionPct}%`, sub: 'Weekly clearance progress', tone: 'slate', icon: '%' })
+      ].join('');
+
+      if (imm3Issues.length > 0) {
+        document.getElementById('imm3TopAlert').textContent = `Top Bottleneck: ${imm3Issues[0].issue} (${imm3Issues[0].count})`;
+      }
+
+      renderPillBars('imm3PillBars', imm3Issues.map((item, idx) => ({
+        label: `${item.issue} <span style="color:var(--slate-400); font-weight:500;">• ${item.owner}</span>`,
+        value: item.count,
+        rightLabel: `${item.count} ${item.count === 1 ? 'Line' : 'Lines'}`,
+        innerLabel: `${item.count} ${item.count === 1 ? 'Issue' : 'Issues'}`,
+        isCritical: idx === 0 || item.count >= 20
+      })));
+
+      const imm3OwnerMap = {};
+      imm3Issues.forEach(x => {
+        imm3OwnerMap[x.owner] = (imm3OwnerMap[x.owner] || 0) + x.count;
+      });
+      const imm3OwnerList = Object.entries(imm3OwnerMap)
+        .map(([owner, count]) => ({ label: owner, value: count, rightLabel: `${count} Lines`, innerLabel: `${count}` }))
+        .sort((a, b) => b.value - a.value);
+
+      renderPillBars('imm3OwnerBars', imm3OwnerList, { highlightTopRed: true });
+
+      destroyChart('imm3DonutChart');
+      const ctxImm3 = document.getElementById('imm3DonutChart').getContext('2d');
+      if (typeof Chart !== 'undefined') charts['imm3DonutChart'] = new Chart(ctxImm3, {
+        type: 'doughnut',
+        data: {
+          labels: ['Sorted Lines', 'Remaining Open'],
+          datasets: [{
+            data: [imm3Sorted, imm3Remaining],
+            backgroundColor: ['#1d4ed8', '#dc2626'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 12, weight: '600' }, color: '#334155' } }
+          }
+        }
+      });
+
+      // =========================================================
+      // RENDER SECTION 2: ADDITIONAL TASKS (Cleaned up)
+      // =========================================================
+      const totalAddLines = addRows.reduce((s, x) => s + x.lines, 0);
+      const otTasks = addRows.filter(x => x.comment.toLowerCase().includes('ot')).length;
+      const pendingAddTasks = addRows.filter(x => x.comment.toLowerCase().includes('pending')).length;
+
+      document.getElementById('addTasksKpiCards').innerHTML = [
+        kpiCardHTML({ title: 'Total Requests', value: addRows.length, sub: 'Logged in Additional Tasks', tone: 'navy', icon: '#' }),
+        kpiCardHTML({ title: 'Total Lines Handled', value: totalAddLines.toLocaleString(), sub: 'Across Fabric & Trims', tone: 'blue', icon: '≡' }),
+        kpiCardHTML({ title: 'Total Cargo CBM', value: totalCbm.toFixed(2), sub: 'Approximate volume arranged', tone: 'slate', icon: 'm³' }),
+        kpiCardHTML({ title: 'OT / Pending Tasks', value: `${otTasks} / ${pendingAddTasks}`, sub: `${otTasks} with OT • ${pendingAddTasks} Pending`, tone: pendingAddTasks > 0 ? 'critical' : 'blue', icon: '⏱' })
+      ].join('');
+
+      const addPlantMap = {};
+      addRows.forEach(r => { addPlantMap[r.plant] = (addPlantMap[r.plant] || 0) + 1; });
+      const addPlantArr = Object.entries(addPlantMap)
+        .map(([plant, count]) => ({
+          label: plant,
+          value: count,
+          rightLabel: `${count} Requests (${Math.round((count / Math.max(addRows.length, 1)) * 100)}%)`,
+          innerLabel: `${count} Tasks`
+        }))
+        .sort((a, b) => b.value - a.value);
+      renderPillBars('addPlantBars', addPlantArr);
+
+      const addCatMap = {};
+      addRows.forEach(r => { addCatMap[r.category] = (addCatMap[r.category] || 0) + 1; });
+      const addCatArr = Object.entries(addCatMap)
+        .map(([cat, count]) => ({
+          label: cat,
+          value: count,
+          rightLabel: `${count} Tasks`,
+          innerLabel: `${count}`
+        }))
+        .sort((a, b) => b.value - a.value);
+      renderPillBars('addCategoryBars', addCatArr);
+
+      // =========================================================
+      // RENDER SECTION 3: PENDING PUT AWAY ARRANGEMENTS + REUSED AREA/LINE CHART
+      // =========================================================
+      const putPlantMap = {};
+      putRows.forEach(r => { putPlantMap[r.plant] = (putPlantMap[r.plant] || 0) + 1; });
+      const putPlantSorted = Object.entries(putPlantMap).sort((a, b) => b[1] - a[1]);
+
+      const pendingOwnerMap = {};
+      pendingPutRows.forEach(r => { pendingOwnerMap[r.owner] = (pendingOwnerMap[r.owner] || 0) + 1; });
+      const pendingOwnerSorted = Object.entries(pendingOwnerMap).sort((a, b) => b[1] - a[1]);
+
+      const pendingDates = pendingPutRows.map(r => r.date).filter(Boolean).sort();
+      const oldestPendingDate = pendingDates.length > 0 ? formatShortDate(pendingDates[0]) : 'None';
+
+      document.getElementById('putawayKpiCards').innerHTML = [
+        kpiCardHTML({ title: 'Highest Volume Plant', value: putPlantSorted[0] ? putPlantSorted[0][0] : '-', sub: `${putPlantSorted[0] ? putPlantSorted[0][1] : 0} total staging lines`, tone: 'blue', icon: '🏭' }),
+        kpiCardHTML({ title: 'Pending Owners', value: pendingOwnerSorted.length, sub: 'Team members with open lines', tone: pendingOwnerSorted.length > 0 ? 'critical' : 'slate', icon: '👤' }),
+        kpiCardHTML({ title: 'Oldest Open Date', value: oldestPendingDate, sub: 'Earliest pending put-away date', tone: pendingPutRows.length > 0 ? 'critical' : 'slate', icon: '📅' }),
+        kpiCardHTML({ title: 'Critical Pending Lines', value: pendingPutRows.length, sub: `${putRows.length - pendingPutRows.length} lines marked Done`, tone: pendingPutRows.length > 0 ? 'critical' : 'navy', icon: '!' })
+      ].join('');
+
+      renderPillBars('putawayPlantBars', putPlantSorted.map(([plant, count], idx) => {
+        const tierLabel = idx === 0 ? 'Highest Volume' : idx === 1 ? 'Medium Volume' : 'Lower Volume';
+        return {
+          label: plant,
+          value: count,
+          rightLabel: `${count} Lines (${tierLabel})`,
+          innerLabel: `${count} Lines`
+        };
+      }));
+
+      renderPillBars('putawayPendingOwnerBars', pendingOwnerSorted.map(([owner, count], idx) => ({
+        label: owner,
+        value: count,
+        rightLabel: `${count} Pending`,
+        innerLabel: `${count} ${count === 1 ? 'Line' : 'Lines'}`,
+        isCritical: idx === 0 || count >= 3
+      })));
+
+      // Dual-Series Smooth Area/Line Chart in Additional Tasks (Daily Requests vs Cargo CBM)
+      const addDateMap = {};
+      addRows.forEach(r => {
+        if (!r.date) return;
+        if (!addDateMap[r.date]) addDateMap[r.date] = { requests: 0, cbm: 0 };
+        addDateMap[r.date].requests += 1;
+        addDateMap[r.date].cbm += r.cbm;
+      });
+      const sortedAddDates = Object.keys(addDateMap).sort();
+
+      destroyChart('addDailyTrendChart');
+      const addTrendCanvas = document.getElementById('addDailyTrendChart');
+      if (addTrendCanvas && typeof Chart !== 'undefined') {
+        charts['addDailyTrendChart'] = new Chart(addTrendCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: sortedAddDates.map(formatShortDate),
+            datasets: [
+              {
+                label: 'Daily Task Requests',
+                data: sortedAddDates.map(d => addDateMap[d].requests),
+                borderColor: '#1d4ed8',
+                backgroundColor: 'rgba(37, 99, 235, 0.14)',
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2.5,
+                pointRadius: 4
+              },
+              {
+                label: 'Cargo Volume (CBM)',
+                data: sortedAddDates.map(d => Number(addDateMap[d].cbm.toFixed(2))),
+                borderColor: '#dc2626',
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                borderDash: [5, 4],
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2.2,
+                pointRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { font: { family: 'Inter', size: 11, weight: '600' }, color: '#334155' } }
+            },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { color: '#475569', font: { family: 'Inter', size: 11 } } },
+              x: { grid: { display: false }, ticks: { color: '#475569', font: { family: 'Inter', size: 10.5, weight: '600' } } }
+            }
+          }
+        });
+      }
+
+      document.getElementById('putawayTableBadge').textContent = `${pendingPutRows.length} Pending Lines`;
+      const putTbody = document.querySelector('#putawayTable tbody');
+      const rowsToShow = pendingPutRows.length > 0 ? pendingPutRows : putRows.slice(0, 15);
+      putTbody.innerHTML = rowsToShow.map(r => `
+        <tr>
+          <td><strong>${r.owner}</strong></td>
+          <td>${formatShortDate(r.date)}</td>
+          <td>${r.plant}</td>
+          <td><code>${r.itemCode}</code></td>
+          <td>${r.itemName} <span style="color:var(--slate-400);">(${r.desc})</span></td>
+          <td>${r.loc}</td>
+          <td><strong>${r.ohb.toLocaleString()}</strong></td>
+          <td>${r.um}</td>
+          <td><span class="badge-status ${r.status.toLowerCase() === 'done' ? 'badge-done' : 'badge-pending'}">${r.status}</span></td>
+        </tr>
+      `).join('');
+
+      // =========================================================
+      // RENDER SECTION 4: PLANT ISSUES
+      // =========================================================
+      const plantTypeMap = {};
+      plantRows.forEach(r => { plantTypeMap[r.issueType] = (plantTypeMap[r.issueType] || 0) + 1; });
+      const plantTypeSorted = Object.entries(plantTypeMap).sort((a, b) => b[1] - a[1]);
+
+      renderPillBars('plantTypeBars', plantTypeSorted.map(([type, count], idx) => ({
+        label: type,
+        value: count,
+        rightLabel: `${count} Cases`,
+        innerLabel: `${count} ${count === 1 ? 'Case' : 'Cases'}`,
+        isCritical: idx === 0
+      })));
+
+      const plantRespMap = {};
+      plantRows.forEach(r => { plantRespMap[r.responsible] = (plantRespMap[r.responsible] || 0) + 1; });
+      const plantRespSorted = Object.entries(plantRespMap).sort((a, b) => b[1] - a[1]);
+      renderPillBars('plantRespBars', plantRespSorted.map(([resp, count]) => ({
+        label: resp,
+        value: count,
+        rightLabel: `${count}`,
+        innerLabel: `${count}`
+      })));
+
+      const completedPlantCount = plantRows.length - pendingPlantIssues.length;
+      document.getElementById('plantPendingBadge').textContent = `${pendingPlantIssues.length} Pending / ${completedPlantCount} Done`;
+
+      destroyChart('plantStatusDonut');
+      if (typeof Chart !== 'undefined') charts['plantStatusDonut'] = new Chart(document.getElementById('plantStatusDonut').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Completed', 'Pending'],
+          datasets: [{
+            data: [completedPlantCount, pendingPlantIssues.length],
+            backgroundColor: ['#2563eb', '#dc2626'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 11, weight: '600' }, color: '#334155' } }
+          }
+        }
+      });
+
+      document.querySelector('#plantIssuesTable tbody').innerHTML = plantRows.map(r => `
+        <tr>
+          <td><strong>#${r.ref}</strong></td>
+          <td>${formatShortDate(r.date)}</td>
+          <td>${r.plant}</td>
+          <td><strong>${r.issueType}</strong></td>
+          <td>${r.responsible}</td>
+          <td>${r.subject}</td>
+          <td style="max-width:260px;">${r.action}</td>
+          <td><span class="badge-status ${r.status === 'Completed' ? 'badge-done' : 'badge-pending'}">${r.status}</span></td>
+        </tr>
+      `).join('');
+
+      // =========================================================
+      // RENDER SECTION 5: PENDING DO & DO VARIATIONS
+      // =========================================================
+      document.getElementById('pendingDoSummaryPill').textContent = `${pdoTotalDos} Total DOs • ${pdoTotalLines} Lines`;
+      const whMap = {};
+      pdoRows.forEach(r => { whMap[r.warehouse] = (whMap[r.warehouse] || 0) + r.lines; });
+      const whSorted = Object.entries(whMap).sort((a, b) => b[1] - a[1]);
+      renderPillBars('pendingDoBars', whSorted.map(([wh, lines]) => ({
+        label: `Warehouse ${wh}`,
+        value: lines,
+        rightLabel: `${lines} DO Lines`,
+        innerLabel: `${lines} Lines`
+      })));
+
+      document.querySelector('#pendingDoTable tbody').innerHTML = pdoRows.map(r => `
+        <tr>
+          <td><span class="badge-status ${r.status === 'NEW' ? 'badge-pending' : 'badge-neutral'}">${r.status}</span></td>
+          <td><strong>${r.item}</strong></td>
+          <td>${r.warehouse}</td>
+          <td>${r.dos}</td>
+          <td><strong>${r.lines}</strong></td>
+          <td>${r.member}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('doVarSummaryPill').textContent = `${dovTotal} Total Concerns`;
+      renderPillBars('doVarBars', dovRows.map((item, idx) => ({
+        label: item.owner,
+        value: item.count,
+        rightLabel: `${item.count}`,
+        innerLabel: `${item.count} ${item.count === 1 ? 'Concern' : 'Concerns'}`,
+        isCritical: idx === 0 && item.count >= 3
+      })));
+
+      // =========================================================
+      // RENDER SECTION 6: RM ISSUES (Compact OK Card + Pending Only Table)
+      // =========================================================
+      document.getElementById('rmStatusPill').textContent = `${rmPendingRows.length} Pending ${rmPendingRows.length === 1 ? 'Line' : 'Lines'}`;
+      document.getElementById('rmOkTitle').textContent = `${rmOkRows.length} RM ${rmOkRows.length === 1 ? 'Line' : 'Lines'} Verified OK`;
+      const rmOkPct = rmRows.length > 0 ? Math.round((rmOkRows.length / rmRows.length) * 100) : 100;
+      document.getElementById('rmOkPctBadge').textContent = `${rmOkPct}% Cleared (${rmOkRows.length}/${rmRows.length})`;
+
+      const rmTbody = document.querySelector('#rmIssuesTable tbody');
+      if (rmPendingRows.length === 0) {
+        rmTbody.innerHTML = `
+          <tr>
+            <td colspan="10" style="text-align:center; padding:18px; color:var(--slate-500); font-weight:500;">
+              All RM lot checks are OK — zero pending lines.
+            </td>
+          </tr>
+        `;
+      } else {
+        rmTbody.innerHTML = rmPendingRows.map(r => `
+          <tr>
+            <td>${formatShortDate(r.date)}</td>
+            <td><strong>${r.owner}</strong></td>
+            <td><code>${r.itemCode}</code></td>
+            <td>${r.lot}</td>
+            <td>${r.itemName} <span style="color:var(--slate-400);">(${r.desc})</span></td>
+            <td>${r.loc}</td>
+            <td><strong>${r.ohb.toLocaleString()}</strong></td>
+            <td>${r.um}</td>
+            <td>${r.supplier}</td>
+            <td><span class="badge-status badge-pending">${r.status}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // =========================================================
+      // RENDER SECTION 7: STANDBY / EMPTY SHEETS
+      // =========================================================
+      const standbyNames = ['Cycle Count', 'Storage Utilization', 'Write-off Update', 'Claim note update'];
+      const standbyBadgeIds = {
+        'Cycle Count': 'nav-badge-cycle',
+        'Storage Utilization': 'nav-badge-storage',
+        'Write-off Update': 'nav-badge-writeoff',
+        'Claim note update': 'nav-badge-claim'
+      };
+
+      document.getElementById('standbyModulesGrid').innerHTML = standbyNames.map(name => {
+        const sRows = getSheetByNameCI(sheets, name) || [];
+        const hasRealData = sRows.length > 1 && cleanStr(sRows[0][0]).toLowerCase() !== 'no data yet';
+        const badgeEl = document.getElementById(standbyBadgeIds[name]);
+        if (badgeEl) {
+          badgeEl.textContent = hasRealData ? `${sRows.length - 1} Rows` : 'Empty';
+          badgeEl.className = hasRealData ? 'nav-badge' : 'nav-badge empty';
+        }
+
+        if (hasRealData) {
+          const headers = sRows[0].filter(Boolean);
+          return `
+            <div class="awaiting-card" style="background:#ffffff; border-style:solid; border-color:var(--blue-400);">
+              <div>
+                <h4>${name}</h4>
+                <p><strong>${sRows.length - 1} data rows</strong> detected in uploaded Excel (${headers.slice(0, 4).join(', ')}).</p>
+              </div>
+              <span class="awaiting-tag" style="background:var(--blue-100); color:var(--blue-700);">Active Data Detected</span>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="awaiting-card">
+              <div>
+                <h4>${name}</h4>
+                <p>Currently marked as <em>"No data yet"</em> in the workbook. Add rows to this sheet in your daily Excel to activate metrics.</p>
+              </div>
+              <span class="awaiting-tag">Awaiting Daily Data</span>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    // Hero dropzone drag-and-drop wiring
+    const heroDrop = document.getElementById('heroDropzone');
+    if (heroDrop) {
+      ['dragenter', 'dragover'].forEach(evt => {
+        heroDrop.addEventListener(evt, e => {
+          e.preventDefault();
+          heroDrop.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        heroDrop.addEventListener(evt, e => {
+          e.preventDefault();
+          heroDrop.classList.remove('dragover');
+        });
+      });
+      heroDrop.addEventListener('drop', e => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleExcelFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // Auto-load saved live snapshot on boot
+    loadSavedSnapshotOnBoot();
+  </script>
+</body>
+</html>
